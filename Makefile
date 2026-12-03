@@ -2,14 +2,16 @@ CXX = g++
 AS  = nasm
 LD  = ld
 
-CXXFLAGS = -m32 -ffreestanding -fno-threadsafe-statics -O2 -Wall -Wextra -fno-exceptions -fno-rtti -std=c++20 -Iinclude -Iinclude/core
+CXXFLAGS = -m32 -ffreestanding -fno-threadsafe-statics -O2 -Wall -Wextra -fno-exceptions -fno-rtti -std=c++20 -Iinclude -Iinclude/core -Iinclude/gfx
 ASFLAGS  = -f elf32
 LDFLAGS  = -m elf_i386 -T linker.ld -nostdlib
 
 QEMU = "/mnt/c/Program Files/qemu/qemu-system-x86_64.exe"
 BUILD_DIR = build
 SRC_CORE = src/core
+SRC_GFX  = src/gfx
 INC_CORE = include/core
+INC_GFX  = include/gfx
 INITRD_DIR = initrd
 INITRD_TAR = $(BUILD_DIR)/initrd.tar
 ISO_PATH = $(BUILD_DIR)/os.iso
@@ -29,6 +31,7 @@ OBJS = \
 	$(BUILD_DIR)/paging.o \
 	$(BUILD_DIR)/heap.o \
 	$(BUILD_DIR)/initrd.o \
+	$(BUILD_DIR)/framebuffer.o \
 	$(BUILD_DIR)/kernel.o
 
 all: $(ISO_PATH)
@@ -85,7 +88,11 @@ $(BUILD_DIR)/initrd.o: $(SRC_CORE)/initrd.cpp $(INC_CORE)/initrd.hpp $(INC_CORE)
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/initrd.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/initrd.hpp
+$(BUILD_DIR)/framebuffer.o: $(SRC_GFX)/framebuffer.cpp $(INC_GFX)/framebuffer.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/serial.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_GFX)/framebuffer.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/initrd.hpp $(INC_GFX)/framebuffer.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 

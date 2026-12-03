@@ -11,8 +11,8 @@ namespace
 
     alignas(4096) uint32_t g_page_directory[ENTRIES_PER_TABLE];
 
-    // Pool statico Page Table (max -> 128 MB -> 32 tabelle)
-    constexpr uint32_t MAX_PAGE_TABLES = 32u;
+    // Pool statico Page Table (256 tabelle = 1 GB mappabile, 1 MB in .bss)
+    constexpr uint32_t MAX_PAGE_TABLES = 256u;
     alignas(4096) uint32_t g_page_tables[MAX_PAGE_TABLES][ENTRIES_PER_TABLE];
     uint32_t g_used_page_tables = 0;
 
@@ -57,6 +57,7 @@ namespace paging
         const uint32_t aligned_bytes = (map_bytes + (4u * 1024u * 1024u) - 1u) & ~((4u * 1024u * 1024u) - 1u);
         const uint32_t num_pages = aligned_bytes / pmm::PAGE_SIZE;
 
+        Serial::write_line("[PAGING] map loop start");
         for (uint32_t p = 0; p < num_pages; ++p)
         {
             const uint32_t addr = p * pmm::PAGE_SIZE;
@@ -74,6 +75,7 @@ namespace paging
             pmm::mark_region_used(pt_start, pt_end);
         }
 
+        Serial::write_line("[PAGING] before CR3");
         uint32_t cr3_val = reinterpret_cast<uint32_t>(&g_page_directory[0]);
         uint32_t cr0_val = 0;
         asm volatile(
@@ -140,3 +142,4 @@ namespace paging
     }
 
 }
+

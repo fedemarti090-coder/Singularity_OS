@@ -63,12 +63,10 @@ namespace pmm
 
     void init(uint32_t mb_addr, uint32_t kernel_start_phys, uint32_t kernel_end_phys)
     {
-        memset(g_bitmap, 0x00, sizeof(g_bitmap));
+        memset(g_bitmap, 0xFF, sizeof(g_bitmap));
         g_total_frames = 0;
-        g_used_frames = 0;
+        g_used_frames = MAX_FRAMES;
         g_highest_addr = 0;
-
-        mark_region_used(0x00000000u, MAX_MANAGED_BYTES);
 
         const auto *mb = reinterpret_cast<const multiboot::Info *>(mb_addr);
         if (!mb || (mb->flags & multiboot::INFO_MMAP) == 0 || mb->mmap_length == 0)
@@ -219,7 +217,8 @@ namespace pmm
 
     uint32_t free_frames()
     {
-        return (g_total_frames > g_used_frames) ? (g_total_frames - g_used_frames) : 0u;
+        const uint32_t managed_free = (MAX_FRAMES > g_used_frames) ? (MAX_FRAMES - g_used_frames) : 0u;
+        return (managed_free < g_total_frames) ? managed_free : g_total_frames;
     }
 
     uint32_t highest_managed_addr()

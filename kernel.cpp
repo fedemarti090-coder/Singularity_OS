@@ -1,3 +1,4 @@
+
 #include <stdint.h>
 #include "serial.hpp"
 #include "memory.hpp"
@@ -11,6 +12,7 @@
 #include "heap.hpp"
 #include "multiboot.hpp"
 #include "initrd.hpp"
+#include "framebuffer.hpp"
 
 extern "C" uint8_t __kernel_start;
 extern "C" uint8_t __kernel_end;
@@ -49,8 +51,18 @@ extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
         }
     }
 
+    Serial::write_line("[DEBUG] before paging::init");
     paging::init(128u * 1024u * 1024u);
+    Serial::write_line("[DEBUG] after paging::init");
+
     heap::init(reinterpret_cast<uint32_t>(&g_heap_pool[0]), sizeof(g_heap_pool));
+    Serial::write_line("[DEBUG] after heap::init");
+
+    gfx::init_from_multiboot(mb_addr);
+    Serial::write_line("[DEBUG] after gfx::init_from_multiboot");
+
+    gfx::clear(0x001E2430u);
+    Serial::write_line("[DEBUG] after gfx::clear");
 
     if (initrd::init(mb_addr))
     {

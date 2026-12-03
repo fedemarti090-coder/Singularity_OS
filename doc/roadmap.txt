@@ -10,3 +10,24 @@
 [X] Paging x86 (Page Directory / Page Table + identity mapping)
 [X] Heap del kernel (alloc / free + operatori new / delete)
 [X] InitRd (lettura archivio USTAR da modulo Multiboot)
+
+[X] Framebuffer lineare Multiboot (addr, pitch, width, height, bpp) e mapping nel paging
+[ ] Tipi base Vec2i, Rect, Color e intersezione / clipping sullo schermo
+[ ] Primitivi grafici clear, fill_rect, draw_rect_outline e blit_rect con clipping
+[ ] Benchmark rdtsc su clear e fill_rect
+[ ] Backbuffer in RAM su heap e present verso il framebuffer lineare
+[ ] Rendering sfondo (gradiente / pattern / immagine da initrd) adattivo alla risoluzione
+[ ] DirtyRect e invalidazione delle regioni modificate
+[ ] Struttura Desktop e lista finestre con z_order e focus
+[ ] Struttura Window (id, title, Rect bounds, min_w, min_h, flags) e calcolo client_rect()
+[ ] Resize nativo window_set_bounds con clamp min_w/min_h, flag needs_layout/dirty e unione dirty rect
+[ ] Layout adattivo dei widget interni (ancoraggi, margini, percentuali/pesi su client_rect())
+[ ] Rendering decorazioni finestra (bordo, titlebar, pulsanti) adattivo alle dimensioni
+[ ] Test automatici/deterministici di resize (riduzione sotto il minimo, allargamento, cambio proporzioni)
+[ ] Font bitmap fisso (8x8 o 8x16) o caricato da initrd
+[ ] measure_text e draw_text con clipping su Rect, troncamento e allineamento
+[ ] Rendering titolo finestra, metriche rdtsc/memoria e label adattive al client_rect()
+[ ] Struttura Sprite (width, height, pitch, buffer, opaque/colorkey/alpha) da initrd o codice
+[ ] blit_sprite clippato sul client_rect() della finestra
+[ ] blit_sprite_scaled (nearest-neighbor) per adattamento al resize
+[ ] Input (PS/2 tastiera/mouse o eventi unificati) per focus, drag titlebar e resize interattivo
