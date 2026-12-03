@@ -19,7 +19,7 @@ namespace
     void pit_irq_handler(CpuRegisters *regs)
     {
         (void)regs;
-        ++g_ticks;
+        g_ticks = g_ticks + 1;
     }
 
 }

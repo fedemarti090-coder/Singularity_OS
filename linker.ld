@@ -3,6 +3,7 @@ ENTRY(_start)
 SECTIONS
 {
     . = 1M;
+    __kernel_start = .;
 
     .text ALIGN(4K) :
     {
@@ -27,4 +28,7 @@ SECTIONS
         *(.bss*)
     }
     __bss_end = .;
+
+    . = ALIGN(4K);
+    __kernel_end = .;
 }
