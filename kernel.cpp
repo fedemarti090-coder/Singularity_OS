@@ -14,6 +14,7 @@
 #include "framebuffer.hpp"
 #include "types.hpp"
 #include "primitives.hpp"
+#include "backbuffer.hpp"
 
 extern "C" uint8_t __kernel_start;
 extern "C" uint8_t __kernel_end;
@@ -21,14 +22,7 @@ extern "C" uint8_t __kernel_end;
 namespace
 {
 
-    alignas(4096) uint8_t g_heap_pool[4u * 1024u * 1024u];
-
-    inline uint64_t read_tsc()
-    {
-        uint64_t tsc = 0;
-        asm volatile("rdtsc" : "=A"(tsc) : : "memory");
-        return tsc;
-    }
+    alignas(4096) uint8_t g_heap_pool[8u * 1024u * 1024u];
 
     inline uint64_t read_tsc_serialized()
     {
@@ -65,59 +59,63 @@ namespace
         }
     }
 
-    void run_primitives_demo_and_bench(gfx::Surface &fb)
+    void run_backbuffer_demo(gfx::Surface &fb)
     {
         using namespace gfx;
 
-        // Warm-up per evitare il primo cold-miss / TLB fill sporco nella prima misura
-        clear(fb, Color::rgb(0x11, 0x15, 0x1C));
+        const FramebufferInfo &info = gfx::info();
+        Backbuffer bb;
+        if (!bb.init(static_cast<int32_t>(info.width),
+                     static_cast<int32_t>(info.height),
+                     static_cast<int32_t>(info.pitch),
+                     info.bpp))
+        {
+            Serial::write_line("[BB] Failed to init backbuffer, fallback direct");
+            clear(fb, Color::rgb(0x11, 0x15, 0x1C));
+            return;
+        }
 
-        constexpr uint32_t CLEAR_ITERS = 16u;
-        uint64_t clear_total = 0;
-        for (uint32_t i = 0; i < CLEAR_ITERS; ++i)
+        Surface &back = bb.surface();
+
+        // Benchmark clear su backbuffer in RAM vs present su VRAM
+        bb.clear(Color::rgb(0x11, 0x15, 0x1C));
+        constexpr uint32_t ITERS = 16u;
+
+        uint64_t bb_clear_total = 0;
+        for (uint32_t i = 0; i < ITERS; ++i)
         {
             uint64_t t0 = read_tsc_serialized();
-            clear(fb, (i & 1u) ? Color::rgb(0x11, 0x15, 0x1C) : Color::rgb(0x12, 0x16, 0x1E));
+            bb.clear((i & 1u) ? Color::rgb(0x11, 0x15, 0x1C) : Color::rgb(0x12, 0x16, 0x1E));
             uint64_t t1 = read_tsc_serialized();
             if (t1 >= t0)
-            {
-                clear_total += (t1 - t0);
-            }
+                bb_clear_total += (t1 - t0);
         }
-        const uint64_t clear_avg = clear_total / CLEAR_ITERS;
 
-        Rect bench_rect{120, 120, 640, 480};
-        fill_rect(fb, bench_rect, Color::rgb(0x1B, 0x22, 0x2E));
-
-        constexpr uint32_t RECT_ITERS = 64u;
-        uint64_t rect_total = 0;
-        for (uint32_t i = 0; i < RECT_ITERS; ++i)
+        uint64_t present_total = 0;
+        for (uint32_t i = 0; i < ITERS; ++i)
         {
             uint64_t t0 = read_tsc_serialized();
-            fill_rect(fb, bench_rect, (i & 1u) ? Color::rgb(0x1B, 0x22, 0x2E) : Color::rgb(0x1E, 0x26, 0x34));
+            bb.present(fb);
             uint64_t t1 = read_tsc_serialized();
             if (t1 >= t0)
-            {
-                rect_total += (t1 - t0);
-            }
+                present_total += (t1 - t0);
         }
-        const uint64_t rect_avg = rect_total / RECT_ITERS;
 
-        Serial::write("[BENCH] clear (1024x768) avg cycles: ");
-        print_u64_dec(clear_avg);
-        Serial::write(" | fill_rect (640x480) avg cycles: ");
-        print_u64_dec(rect_avg);
+        Serial::write("[BENCH] backbuffer clear avg cycles: ");
+        print_u64_dec(bb_clear_total / ITERS);
+        Serial::write(" | present avg cycles: ");
+        print_u64_dec(present_total / ITERS);
         Serial::putc('\n');
 
-        // Scena finale visiva di verifica
-        clear(fb, Color::rgb(0x11, 0x15, 0x1C));
+        // Composizione completa sul backbuffer e singolo present finale
+        bb.clear(Color::rgb(0x11, 0x15, 0x1C));
 
         Rect win{-40, 80, 420, 280};
-        fill_rect(fb, win, Color::rgb(0x1B, 0x22, 0x2E));
-        draw_rect_outline(fb, win, Color::rgb(0x32, 0xD7, 0x4B), 2);
+        fill_rect(back, win, Color::rgb(0x1B, 0x22, 0x2E));
+        draw_rect_outline(back, win, Color::rgb(0x32, 0xD7, 0x4B), 2);
 
         Rect titlebar{win.x + 2, win.y + 2, win.w - 4, 28};
-        fill_rect(fb, titlebar, Color::rgb(0x26, 0x30, 0x42));
+        fill_rect(back, titlebar, Color::rgb(0x26, 0x30, 0x42));
 
         constexpr int32_t SW = 64;
         constexpr int32_t SH = 64;
@@ -141,8 +139,10 @@ namespace
             SW * 4,
             32};
 
-        blit_rect(fb, win.x + 60, win.y + 50, spr, spr.bounds());
-        blit_rect(fb, 990, 200, spr, Rect{8, 8, 48, 48});
+        blit_rect(back, win.x + 60, win.y + 50, spr, spr.bounds());
+        blit_rect(back, 990, 200, spr, Rect{8, 8, 48, 48});
+
+        bb.present(fb);
     }
 
 }
@@ -180,7 +180,7 @@ extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
     if (gfx::init_from_multiboot(mb_addr))
     {
         gfx::Surface fb = gfx::framebuffer_surface();
-        run_primitives_demo_and_bench(fb);
+        run_backbuffer_demo(fb);
     }
 
     if (initrd::init(mb_addr))
