@@ -16,6 +16,7 @@
 #include "primitives.hpp"
 #include "backbuffer.hpp"
 #include "background.hpp"
+#include "dirty_rect.hpp"
 
 extern "C" uint8_t __kernel_start;
 extern "C" uint8_t __kernel_end;
@@ -25,21 +26,22 @@ namespace
 
     alignas(4096) uint8_t g_heap_pool[24u * 1024u * 1024u];
 
-    void run_adaptive_background_demo(gfx::Surface &fb)
+    void run_dirty_rect_demo(gfx::Surface &fb)
     {
         using namespace gfx;
 
         const FramebufferInfo &info = gfx::info();
         Backbuffer bb;
-        int32_t cur_w = static_cast<int32_t>(info.width);
-        int32_t cur_h = static_cast<int32_t>(info.height);
-        int32_t cur_pitch = static_cast<int32_t>(info.pitch);
-        uint8_t cur_bpp = info.bpp;
+        const int32_t w = static_cast<int32_t>(info.width);
+        const int32_t h = static_cast<int32_t>(info.height);
+        const int32_t pitch = static_cast<int32_t>(info.pitch);
 
-        if (!bb.init(cur_w, cur_h, cur_pitch, cur_bpp))
+        if (!bb.init(w, h, pitch, info.bpp))
         {
             return;
         }
+
+        Surface &back = bb.surface();
 
         BackgroundRenderer bg;
         BackgroundConfig cfg{};
@@ -52,34 +54,55 @@ namespace
         cfg.keep_aspect_cover = false;
         bg.configure(cfg);
 
-        bg.render(bb.surface());
-        bb.present(fb);
+        DirtyRectList dirty;
+        dirty.mark_full();
+        bg.render(back);
+        present_dirty(fb, bb, dirty);
 
-        while (true)
+        Rect panel{w / 4, h / 4, w / 5, h / 6};
+        int32_t dx = 24;
+        int32_t dy = 16;
+
+        for (int step = 0; step < 16; ++step)
         {
-            const FramebufferInfo &now = gfx::info();
-            const int32_t nw = static_cast<int32_t>(now.width);
-            const int32_t nh = static_cast<int32_t>(now.height);
-            const int32_t npitch = static_cast<int32_t>(now.pitch);
-            const uint8_t nbpp = now.bpp;
+            Rect old_panel = panel;
+            int32_t next_x = panel.x + dx;
+            int32_t next_y = panel.y + dy;
 
-            if (nw != cur_w || nh != cur_h || npitch != cur_pitch || nbpp != cur_bpp)
+            if (next_x < 0 || (next_x + panel.w) > w)
             {
-                if (bb.resize(nw, nh, npitch, nbpp))
-                {
-                    cur_w = nw;
-                    cur_h = nh;
-                    cur_pitch = npitch;
-                    cur_bpp = nbpp;
-                    bg.render(bb.surface());
-                    bb.present(fb);
-                }
+                dx = -dx;
+                next_x = panel.x + dx;
             }
-            asm volatile("hlt");
+            if (next_y < 0 || (next_y + panel.h) > h)
+            {
+                dy = -dy;
+                next_y = panel.y + dy;
+            }
+
+            panel.x = next_x;
+            panel.y = next_y;
+
+            dirty.invalidate_moved(old_panel, panel, w, h);
+
+            for (size_t i = 0u; i < dirty.count(); ++i)
+            {
+                bg.render_region(back, dirty.at(i));
+            }
+
+            fill_rect(back, panel, Color::rgb(0x11, 0x16, 0x22));
+            draw_rect_outline(back, panel, Color::rgb(0x32, 0xD7, 0x4B), 2);
+
+            present_dirty(fb, bb, dirty);
+
+            for (volatile uint32_t delay = 0; delay < 4000000u;)
+            {
+                delay = delay + 1u;
+            }
         }
     }
 
-}
+} // namespace
 
 extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
 {
@@ -124,7 +147,9 @@ extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
             {
                 char c = static_cast<char>(data[i]);
                 if (c == '\r')
+                {
                     continue;
+                }
                 Serial::putc(c);
             }
             if (data[sz - 1] != '\n')
@@ -137,7 +162,7 @@ extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
     if (gfx::init_from_multiboot(mb_addr))
     {
         gfx::Surface fb = gfx::framebuffer_surface();
-        run_adaptive_background_demo(fb);
+        run_dirty_rect_demo(fb);
     }
 
     while (true)
