@@ -63,7 +63,7 @@ $(BUILD_DIR)/timer.o: $(SRC_CORE)/timer.cpp $(INC_CORE)/timer.hpp $(INC_CORE)/id
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/timer.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 
