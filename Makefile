@@ -16,6 +16,7 @@ WIN_ISO_PATH = C:/temp/v2.iso
 OBJS = \
 	$(BUILD_DIR)/boot.o \
 	$(BUILD_DIR)/serial.o \
+	$(BUILD_DIR)/memory.o \
 	$(BUILD_DIR)/kernel.o
 
 all: $(ISO_PATH)
@@ -28,7 +29,11 @@ $(BUILD_DIR)/serial.o: $(SRC_CORE)/serial.cpp $(INC_CORE)/serial.hpp $(INC_CORE)
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/serial.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp
+$(BUILD_DIR)/memory.o: $(SRC_CORE)/memory.cpp $(INC_CORE)/memory.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/memory.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 
