@@ -23,22 +23,102 @@ namespace
 
     alignas(4096) uint8_t g_heap_pool[4u * 1024u * 1024u];
 
-    void run_primitives_demo(gfx::Surface &fb)
+    inline uint64_t read_tsc()
+    {
+        uint64_t tsc = 0;
+        asm volatile("rdtsc" : "=A"(tsc) : : "memory");
+        return tsc;
+    }
+
+    inline uint64_t read_tsc_serialized()
+    {
+        uint32_t lo = 0;
+        uint32_t hi = 0;
+        asm volatile(
+            "cpuid\n\t"
+            "rdtsc"
+            : "=a"(lo), "=d"(hi)
+            : "a"(0)
+            : "ebx", "ecx", "memory");
+        return (static_cast<uint64_t>(hi) << 32) | static_cast<uint64_t>(lo);
+    }
+
+    void print_u64_dec(uint64_t v)
+    {
+        if (v == 0)
+        {
+            Serial::putc('0');
+            return;
+        }
+        char buf[24];
+        int idx = 0;
+        while (v > 0 && idx < 23)
+        {
+            uint64_t q = v / 10u;
+            uint64_t r = v - q * 10u;
+            buf[idx++] = static_cast<char>('0' + static_cast<int>(r));
+            v = q;
+        }
+        for (int i = idx - 1; i >= 0; --i)
+        {
+            Serial::putc(buf[i]);
+        }
+    }
+
+    void run_primitives_demo_and_bench(gfx::Surface &fb)
     {
         using namespace gfx;
 
+        // Warm-up per evitare il primo cold-miss / TLB fill sporco nella prima misura
         clear(fb, Color::rgb(0x11, 0x15, 0x1C));
 
-        // Finestra di prova parzialmente fuori bordo a sinistra (-40)
+        constexpr uint32_t CLEAR_ITERS = 16u;
+        uint64_t clear_total = 0;
+        for (uint32_t i = 0; i < CLEAR_ITERS; ++i)
+        {
+            uint64_t t0 = read_tsc_serialized();
+            clear(fb, (i & 1u) ? Color::rgb(0x11, 0x15, 0x1C) : Color::rgb(0x12, 0x16, 0x1E));
+            uint64_t t1 = read_tsc_serialized();
+            if (t1 >= t0)
+            {
+                clear_total += (t1 - t0);
+            }
+        }
+        const uint64_t clear_avg = clear_total / CLEAR_ITERS;
+
+        Rect bench_rect{120, 120, 640, 480};
+        fill_rect(fb, bench_rect, Color::rgb(0x1B, 0x22, 0x2E));
+
+        constexpr uint32_t RECT_ITERS = 64u;
+        uint64_t rect_total = 0;
+        for (uint32_t i = 0; i < RECT_ITERS; ++i)
+        {
+            uint64_t t0 = read_tsc_serialized();
+            fill_rect(fb, bench_rect, (i & 1u) ? Color::rgb(0x1B, 0x22, 0x2E) : Color::rgb(0x1E, 0x26, 0x34));
+            uint64_t t1 = read_tsc_serialized();
+            if (t1 >= t0)
+            {
+                rect_total += (t1 - t0);
+            }
+        }
+        const uint64_t rect_avg = rect_total / RECT_ITERS;
+
+        Serial::write("[BENCH] clear (1024x768) avg cycles: ");
+        print_u64_dec(clear_avg);
+        Serial::write(" | fill_rect (640x480) avg cycles: ");
+        print_u64_dec(rect_avg);
+        Serial::putc('\n');
+
+        // Scena finale visiva di verifica
+        clear(fb, Color::rgb(0x11, 0x15, 0x1C));
+
         Rect win{-40, 80, 420, 280};
         fill_rect(fb, win, Color::rgb(0x1B, 0x22, 0x2E));
         draw_rect_outline(fb, win, Color::rgb(0x32, 0xD7, 0x4B), 2);
 
-        // Barra superiore interna calcolata rispetto a win
         Rect titlebar{win.x + 2, win.y + 2, win.w - 4, 28};
         fill_rect(fb, titlebar, Color::rgb(0x26, 0x30, 0x42));
 
-        // Surface sorgente 64x64 con scacchiera/gradiente per testare blit_rect e clipping
         constexpr int32_t SW = 64;
         constexpr int32_t SH = 64;
         uint32_t sprite_buf[SW * SH];
@@ -61,10 +141,7 @@ namespace
             SW * 4,
             32};
 
-        // Blit normale dentro win
         blit_rect(fb, win.x + 60, win.y + 50, spr, spr.bounds());
-
-        // Blit parzialmente tagliato sul bordo destro dello schermo (x = 990 su 1024)
         blit_rect(fb, 990, 200, spr, Rect{8, 8, 48, 48});
     }
 
@@ -103,7 +180,7 @@ extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
     if (gfx::init_from_multiboot(mb_addr))
     {
         gfx::Surface fb = gfx::framebuffer_surface();
-        run_primitives_demo(fb);
+        run_primitives_demo_and_bench(fb);
     }
 
     if (initrd::init(mb_addr))
