@@ -2,7 +2,7 @@
 [X] Seriale COM1 
 [X] Primitive di memoria base (memcpy, memset, memmove, memcmp, strlen, strcmp)
 [X] GDT (Global Descriptor Table)
-[ ] IDT (Interrupt Descriptor Table) e gestione eccezioni CPU / panic
+[X] IDT (Interrupt Descriptor Table) gestione eccezioni CPU / panic
 [ ] PIC (rimappatura IRQ 32..47 + EOI)
 [ ] PIT (timer di sistema, tick e delay)
 [ ] Contatore cicli CPU (rdtsc) per profiling e benchmark

@@ -16,9 +16,11 @@ WIN_ISO_PATH = C:/temp/v2.iso
 OBJS = \
 	$(BUILD_DIR)/boot.o \
 	$(BUILD_DIR)/gdt_flush.o \
+	$(BUILD_DIR)/idt_load.o \
 	$(BUILD_DIR)/serial.o \
 	$(BUILD_DIR)/memory.o \
 	$(BUILD_DIR)/gdt.o \
+	$(BUILD_DIR)/idt.o \
 	$(BUILD_DIR)/kernel.o
 
 all: $(ISO_PATH)
@@ -30,6 +32,10 @@ $(BUILD_DIR)/boot.o: boot.asm
 $(BUILD_DIR)/gdt_flush.o: $(SRC_CORE)/gdt_flush.asm
 	mkdir -p $(BUILD_DIR)
 	$(AS) $(ASFLAGS) $(SRC_CORE)/gdt_flush.asm -o $@
+
+$(BUILD_DIR)/idt_load.o: $(SRC_CORE)/idt_load.asm
+	mkdir -p $(BUILD_DIR)
+	$(AS) $(ASFLAGS) $(SRC_CORE)/idt_load.asm -o $@
 
 $(BUILD_DIR)/serial.o: $(SRC_CORE)/serial.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp
 	mkdir -p $(BUILD_DIR)
@@ -43,7 +49,11 @@ $(BUILD_DIR)/gdt.o: $(SRC_CORE)/gdt.cpp $(INC_CORE)/gdt.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/gdt.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp
+$(BUILD_DIR)/idt.o: $(SRC_CORE)/idt.cpp $(INC_CORE)/idt.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/serial.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/idt.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 
