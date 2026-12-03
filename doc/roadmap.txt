@@ -4,7 +4,7 @@
 [X] GDT (Global Descriptor Table)
 [X] IDT (Interrupt Descriptor Table) gestione eccezioni CPU / panic
 [X] PIC (rimappatura IRQ 32..47 + EOI)
-[ ] PIT (timer di sistema, tick e delay)
+[X] PIT (timer di sistema, tick e delay)
 [ ] Contatore cicli CPU (rdtsc) per profiling e benchmark
 [ ] Parsing memory map Multiboot e PMM (gestione frame fisici 4 KB)
 [ ] Paging x86 (Page Directory / Page Table + identity mapping)

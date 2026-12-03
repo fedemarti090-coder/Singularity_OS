@@ -138,3 +138,5 @@ irq_common_stub:
     iret
 
 extern isr_common_handler
+
+section .note.GNU-stack noalloc noexec nowrite progbits
