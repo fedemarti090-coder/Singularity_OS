@@ -2,33 +2,49 @@ CXX = g++
 AS  = nasm
 LD  = ld
 
-CXXFLAGS = -m32 -ffreestanding -fno-threadsafe-statics -O2 -Wall -Wextra -fno-exceptions -fno-rtti -std=c++20
+CXXFLAGS = -m32 -ffreestanding -fno-threadsafe-statics -O2 -Wall -Wextra -fno-exceptions -fno-rtti -std=c++20 -Iinclude -Iinclude/core
 ASFLAGS  = -f elf32
 LDFLAGS  = -m elf_i386 -T linker.ld -nostdlib
 
 QEMU = "/mnt/c/Program Files/qemu/qemu-system-x86_64.exe"
+BUILD_DIR = build
+SRC_CORE = src/core
+INC_CORE = include/core
+ISO_PATH = $(BUILD_DIR)/os.iso
+WIN_ISO_PATH = C:/temp/v2.iso
 
-build/boot.o: boot.asm
-	mkdir -p build
+OBJS = \
+	$(BUILD_DIR)/boot.o \
+	$(BUILD_DIR)/serial.o \
+	$(BUILD_DIR)/kernel.o
+
+all: $(ISO_PATH)
+
+$(BUILD_DIR)/boot.o: boot.asm
+	mkdir -p $(BUILD_DIR)
 	$(AS) $(ASFLAGS) boot.asm -o $@
 
-build/kernel.o: kernel.cpp
-	mkdir -p build
+$(BUILD_DIR)/serial.o: $(SRC_CORE)/serial.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/serial.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp
+	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 
-build/kernel.bin: build/boot.o build/kernel.o linker.ld
-	$(LD) $(LDFLAGS) build/boot.o build/kernel.o -o $@
+$(BUILD_DIR)/kernel.bin: $(OBJS) linker.ld
+	$(LD) $(LDFLAGS) $(OBJS) -o $@
 
-build/os.iso: build/kernel.bin
-	mkdir -p build/isodir/boot/grub
-	cp build/kernel.bin build/isodir/boot/kernel.bin
-	printf 'set timeout=0\nset default=0\nmenuentry "V2" {\n\tmultiboot /boot/kernel.bin\n\tboot\n}\n' > build/isodir/boot/grub/grub.cfg
-	grub-mkrescue -o $@ build/isodir
+$(ISO_PATH): $(BUILD_DIR)/kernel.bin
+	mkdir -p $(BUILD_DIR)/isodir/boot/grub
+	cp $(BUILD_DIR)/kernel.bin $(BUILD_DIR)/isodir/boot/kernel.bin
+	printf 'set timeout=0\nset default=0\nmenuentry "V2" {\n\tmultiboot /boot/kernel.bin\n\tboot\n}\n' > $(BUILD_DIR)/isodir/boot/grub/grub.cfg
+	grub-mkrescue -o $@ $(BUILD_DIR)/isodir
 
-run: build/os.iso
+run: $(ISO_PATH)
 	mkdir -p /mnt/c/temp
-	cp build/os.iso /mnt/c/temp/v2.iso
-	$(QEMU) -cdrom C:/temp/v2.iso -serial stdio
+	cp $(ISO_PATH) /mnt/c/temp/v2.iso
+	$(QEMU) -cdrom $(WIN_ISO_PATH) -serial stdio
 
 clean:
-	rm -rf build /mnt/c/temp/v2.iso
+	rm -rf $(BUILD_DIR) /mnt/c/temp/v2.iso
