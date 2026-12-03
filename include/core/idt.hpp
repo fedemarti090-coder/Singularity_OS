@@ -20,4 +20,6 @@ namespace idt
     void register_handler(uint8_t vector, InterruptHandler handler);
     [[noreturn]] void panic(const char *reason, const CpuRegisters *regs = nullptr);
 
+    void register_gate(uint8_t vector, uint32_t stub_addr);
+
 }

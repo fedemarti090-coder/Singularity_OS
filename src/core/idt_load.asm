@@ -2,6 +2,7 @@ BITS 32
 
 global idt_flush
 extern isr_common_stub
+extern irq_common_handler
 
 idt_flush:
     mov eax, [esp + 4]
@@ -23,6 +24,15 @@ isr%1:
     cli
     push dword %1
     jmp isr_common_stub
+%endmacro
+
+%macro IRQ 2
+global irq%1
+irq%1:
+    cli
+    push dword 0
+    push dword %2
+    jmp irq_common_stub
 %endmacro
 
 ISR_NOERR 0
@@ -58,6 +68,23 @@ ISR_NOERR 29
 ISR_ERR   30
 ISR_NOERR 31
 
+IRQ 0,  32
+IRQ 1,  33
+IRQ 2,  34
+IRQ 3,  35
+IRQ 4,  36
+IRQ 5,  37
+IRQ 6,  38
+IRQ 7,  39
+IRQ 8,  40
+IRQ 9,  41
+IRQ 10, 42
+IRQ 11, 43
+IRQ 12, 44
+IRQ 13, 45
+IRQ 14, 46
+IRQ 15, 47
+
 isr_common_stub:
     pusha
     mov ax, ds
@@ -71,6 +98,32 @@ isr_common_stub:
 
     push esp
     call isr_common_handler
+    add esp, 4
+
+    pop eax
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+
+    popa
+    add esp, 8
+    sti
+    iret
+
+irq_common_stub:
+    pusha
+    mov ax, ds
+    push eax
+
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+
+    push esp
+    call irq_common_handler
     add esp, 4
 
     pop eax

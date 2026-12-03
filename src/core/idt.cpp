@@ -209,5 +209,10 @@ namespace idt
             asm volatile("hlt");
         }
     }
+    
+    void register_gate(uint8_t vector, uint32_t stub_addr)
+    {
+        set_gate(vector, stub_addr, gdt::KERNEL_CODE_SEL, INT_GATE_RING0);
+    }
 
 }
