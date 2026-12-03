@@ -20,8 +20,8 @@ align 4
     dd 0
     ; campi video (flag bit 2)
     dd 0        ; mode_type: 0 = linear graphics
-    dd 1024     ; width
-    dd 768      ; height
+    dd 1600     ; width
+    dd 900      ; height
     dd 32       ; depth (bpp)
 
 section .bss

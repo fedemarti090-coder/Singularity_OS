@@ -34,6 +34,7 @@ OBJS = \
 	$(BUILD_DIR)/framebuffer.o \
 	$(BUILD_DIR)/primitives.o \
 	$(BUILD_DIR)/backbuffer.o \
+	$(BUILD_DIR)/background.o \
 	$(BUILD_DIR)/kernel.o
 
 all: $(ISO_PATH)
@@ -102,7 +103,11 @@ $(BUILD_DIR)/backbuffer.o: $(SRC_GFX)/backbuffer.cpp $(INC_GFX)/backbuffer.hpp $
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_GFX)/backbuffer.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/initrd.hpp $(INC_GFX)/framebuffer.hpp $(INC_GFX)/types.hpp $(INC_GFX)/primitives.hpp $(INC_GFX)/backbuffer.hpp
+$(BUILD_DIR)/background.o: $(SRC_GFX)/background.cpp $(INC_GFX)/background.hpp $(INC_GFX)/primitives.hpp $(INC_GFX)/types.hpp $(INC_CORE)/initrd.hpp $(INC_CORE)/heap.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/serial.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_GFX)/background.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/initrd.hpp $(INC_GFX)/framebuffer.hpp $(INC_GFX)/types.hpp $(INC_GFX)/primitives.hpp $(INC_GFX)/backbuffer.hpp $(INC_GFX)/background.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 

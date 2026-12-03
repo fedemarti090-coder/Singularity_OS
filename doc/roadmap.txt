@@ -16,7 +16,7 @@
 [X] Primitivi grafici clear, fill_rect, draw_rect_outline e blit_rect con clipping
 [X] Benchmark rdtsc su clear e fill_rect
 [X] Backbuffer in RAM su heap e present verso il framebuffer lineare
-[ ] Rendering sfondo (gradiente / pattern / immagine da initrd) adattivo alla risoluzione
+[X] Rendering sfondo (gradiente / pattern / immagine da initrd) adattivo alla risoluzione
 [ ] DirtyRect e invalidazione delle regioni modificate
 [ ] Struttura Desktop e lista finestre con z_order e focus
 [ ] Struttura Window (id, title, Rect bounds, min_w, min_h, flags) e calcolo client_rect()
