@@ -12,7 +12,7 @@
 [X] InitRd (lettura archivio USTAR da modulo Multiboot)
 
 [X] Framebuffer lineare Multiboot (addr, pitch, width, height, bpp) e mapping nel paging
-[ ] Tipi base Vec2i, Rect, Color e intersezione / clipping sullo schermo
+[X] Tipi base Vec2i, Rect, Color e intersezione / clipping sullo schermo
 [ ] Primitivi grafici clear, fill_rect, draw_rect_outline e blit_rect con clipping
 [ ] Benchmark rdtsc su clear e fill_rect
 [ ] Backbuffer in RAM su heap e present verso il framebuffer lineare

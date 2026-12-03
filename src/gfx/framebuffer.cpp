@@ -160,4 +160,22 @@ namespace gfx
         }
     }
 
+    Rect screen_rect()
+    {
+        if (!g_fb.valid)
+        {
+            return Rect{};
+        }
+        return Rect{0, 0, static_cast<int32_t>(g_fb.width), static_cast<int32_t>(g_fb.height)};
+    }
+
+    Rect clip_rect(const Rect &r)
+    {
+        if (!g_fb.valid || r.empty())
+        {
+            return Rect{};
+        }
+        return rect_intersect(r, screen_rect());
+    }
+
 }
