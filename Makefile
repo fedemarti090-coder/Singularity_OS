@@ -10,6 +10,8 @@ QEMU = "/mnt/c/Program Files/qemu/qemu-system-x86_64.exe"
 BUILD_DIR = build
 SRC_CORE = src/core
 INC_CORE = include/core
+INITRD_DIR = initrd
+INITRD_TAR = $(BUILD_DIR)/initrd.tar
 ISO_PATH = $(BUILD_DIR)/os.iso
 WIN_ISO_PATH = C:/temp/v2.iso
 
@@ -26,6 +28,7 @@ OBJS = \
 	$(BUILD_DIR)/pmm.o \
 	$(BUILD_DIR)/paging.o \
 	$(BUILD_DIR)/heap.o \
+	$(BUILD_DIR)/initrd.o \
 	$(BUILD_DIR)/kernel.o
 
 all: $(ISO_PATH)
@@ -78,17 +81,27 @@ $(BUILD_DIR)/heap.o: $(SRC_CORE)/heap.cpp $(INC_CORE)/heap.hpp $(INC_CORE)/memor
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/heap.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp
+$(BUILD_DIR)/initrd.o: $(SRC_CORE)/initrd.cpp $(INC_CORE)/initrd.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/serial.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/initrd.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp $(INC_CORE)/multiboot.hpp $(INC_CORE)/initrd.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 
 $(BUILD_DIR)/kernel.bin: $(OBJS) linker.ld
 	$(LD) $(LDFLAGS) $(OBJS) -o $@
 
-$(ISO_PATH): $(BUILD_DIR)/kernel.bin
+$(INITRD_TAR):
+	mkdir -p $(INITRD_DIR) $(BUILD_DIR)
+	@if [ ! -f $(INITRD_DIR)/hello.txt ]; then printf "Singularity OS V2 InitRd OK!\n" > $(INITRD_DIR)/hello.txt; fi
+	tar --format=ustar -cf $@ -C $(INITRD_DIR) .
+
+$(ISO_PATH): $(BUILD_DIR)/kernel.bin $(INITRD_TAR)
 	mkdir -p $(BUILD_DIR)/isodir/boot/grub
 	cp $(BUILD_DIR)/kernel.bin $(BUILD_DIR)/isodir/boot/kernel.bin
-	printf 'set timeout=0\nset default=0\nmenuentry "V2" {\n\tmultiboot /boot/kernel.bin\n\tboot\n}\n' > $(BUILD_DIR)/isodir/boot/grub/grub.cfg
+	cp $(INITRD_TAR) $(BUILD_DIR)/isodir/boot/initrd.tar
+	printf 'set timeout=0\nset default=0\nmenuentry "V2" {\n\tmultiboot /boot/kernel.bin\n\tmodule /boot/initrd.tar\n\tboot\n}\n' > $(BUILD_DIR)/isodir/boot/grub/grub.cfg
 	grub-mkrescue -o $@ $(BUILD_DIR)/isodir
 
 run: $(ISO_PATH)

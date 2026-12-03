@@ -8,5 +8,5 @@
 [X] Contatore cicli CPU (rdtsc) per profiling e benchmark
 [X] Parsing memory map Multiboot e PMM (gestione frame fisici 4 KB)
 [X] Paging x86 (Page Directory / Page Table + identity mapping)
-[ ] Heap del kernel (alloc / free + operatori new / delete)
-[ ] InitRd (lettura archivio USTAR da modulo Multiboot)
+[X] Heap del kernel (alloc / free + operatori new / delete)
+[X] InitRd (lettura archivio USTAR da modulo Multiboot)

@@ -37,4 +37,12 @@ namespace multiboot
         uint32_t type;
     };
 
+    struct __attribute__((packed)) Module
+    {
+        uint32_t mod_start;
+        uint32_t mod_end;
+        uint32_t cmdline;
+        uint32_t pad;
+    };
+
 }

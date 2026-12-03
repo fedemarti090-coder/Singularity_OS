@@ -9,6 +9,8 @@
 #include "pmm.hpp"
 #include "paging.hpp"
 #include "heap.hpp"
+#include "multiboot.hpp"
+#include "initrd.hpp"
 
 extern "C" uint8_t __kernel_start;
 extern "C" uint8_t __kernel_end;
@@ -18,7 +20,7 @@ namespace
 
     alignas(4096) uint8_t g_heap_pool[4u * 1024u * 1024u];
 
-} // namespace
+}
 
 extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
 {
@@ -36,36 +38,42 @@ extern "C" void kernel_main(uint32_t magic, uint32_t mb_addr)
     const uint32_t k_end = reinterpret_cast<uint32_t>(&__kernel_end);
 
     pmm::init(mb_addr, k_start, k_end);
+
+    const auto *mb = reinterpret_cast<const multiboot::Info *>(mb_addr);
+    if (mb && (mb->flags & multiboot::INFO_MODS) != 0 && mb->mods_count > 0 && mb->mods_addr != 0)
+    {
+        const auto *mods = reinterpret_cast<const multiboot::Module *>(mb->mods_addr);
+        for (uint32_t i = 0; i < mb->mods_count; ++i)
+        {
+            pmm::mark_region_used(mods[i].mod_start, mods[i].mod_end);
+        }
+    }
+
     paging::init(128u * 1024u * 1024u);
     heap::init(reinterpret_cast<uint32_t>(&g_heap_pool[0]), sizeof(g_heap_pool));
 
-    const size_t free_before = heap::free_bytes();
-    auto *arr = new uint8_t[4096];
-    auto *obj = new uint32_t[128];
-
-    if (arr && obj)
+    if (initrd::init(mb_addr))
     {
-        arr[0] = 0xAA;
-        arr[4095] = 0x55;
-        obj[0] = 0x12345678u;
+        size_t sz = 0;
+        const uint8_t *data = initrd::find_file("hello.txt", &sz);
+        if (data && sz > 0)
+        {
+            Serial::write("[INITRD] hello.txt (");
+            Serial::write_dec(static_cast<uint32_t>(sz));
+            Serial::write(" bytes): ");
+            for (size_t i = 0; i < sz; ++i)
+            {
+                char c = static_cast<char>(data[i]);
+                if (c == '\r')
+                    continue;
+                Serial::putc(c);
+            }
+            if (data[sz - 1] != '\n')
+            {
+                Serial::putc('\n');
+            }
+        }
     }
-
-    Serial::write("[HEAP] ptrs: ");
-    Serial::write_hex(reinterpret_cast<uint32_t>(arr));
-    Serial::write(" , ");
-    Serial::write_hex(reinterpret_cast<uint32_t>(obj));
-    Serial::write(" | Used after alloc: ");
-    Serial::write_dec(static_cast<uint32_t>(heap::used_bytes()));
-    Serial::putc('\n');
-
-    delete[] arr;
-    delete[] obj;
-
-    Serial::write("[HEAP] Free before/after free: ");
-    Serial::write_dec(static_cast<uint32_t>(free_before));
-    Serial::write(" / ");
-    Serial::write_dec(static_cast<uint32_t>(heap::free_bytes()));
-    Serial::putc('\n');
 
     while (true)
     {
