@@ -6,7 +6,7 @@
 [X] PIC (rimappatura IRQ 32..47 + EOI)
 [X] PIT (timer di sistema, tick e delay)
 [X] Contatore cicli CPU (rdtsc) per profiling e benchmark
-[ ] Parsing memory map Multiboot e PMM (gestione frame fisici 4 KB)
-[ ] Paging x86 (Page Directory / Page Table + identity mapping)
+[X] Parsing memory map Multiboot e PMM (gestione frame fisici 4 KB)
+[X] Paging x86 (Page Directory / Page Table + identity mapping)
 [ ] Heap del kernel (alloc / free + operatori new / delete)
 [ ] InitRd (lettura archivio USTAR da modulo Multiboot)

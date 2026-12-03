@@ -63,9 +63,9 @@ namespace pmm
 
     void init(uint32_t mb_addr, uint32_t kernel_start_phys, uint32_t kernel_end_phys)
     {
-        memset(g_bitmap, 0xFF, sizeof(g_bitmap));
+        memset(g_bitmap, 0x00, sizeof(g_bitmap));
         g_total_frames = 0;
-        g_used_frames = MAX_FRAMES;
+        g_used_frames = 0;
         g_highest_addr = 0;
 
         mark_region_used(0x00000000u, MAX_MANAGED_BYTES);

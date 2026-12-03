@@ -25,6 +25,7 @@ OBJS = \
 	$(BUILD_DIR)/timer.o \
 	$(BUILD_DIR)/pmm.o \
 	$(BUILD_DIR)/paging.o \
+	$(BUILD_DIR)/heap.o \
 	$(BUILD_DIR)/kernel.o
 
 all: $(ISO_PATH)
@@ -73,7 +74,11 @@ $(BUILD_DIR)/paging.o: $(SRC_CORE)/paging.cpp $(INC_CORE)/paging.hpp $(INC_CORE)
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/paging.cpp -o $@
 
-$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp
+$(BUILD_DIR)/heap.o: $(SRC_CORE)/heap.cpp $(INC_CORE)/heap.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/serial.hpp
+	mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $(SRC_CORE)/heap.cpp -o $@
+
+$(BUILD_DIR)/kernel.o: kernel.cpp $(INC_CORE)/serial.hpp $(INC_CORE)/io.hpp $(INC_CORE)/memory.hpp $(INC_CORE)/gdt.hpp $(INC_CORE)/idt.hpp $(INC_CORE)/pic.hpp $(INC_CORE)/timer.hpp $(INC_CORE)/rdtsc.hpp $(INC_CORE)/pmm.hpp $(INC_CORE)/paging.hpp $(INC_CORE)/heap.hpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c kernel.cpp -o $@
 
