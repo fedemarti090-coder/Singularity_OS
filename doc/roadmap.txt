@@ -1,7 +1,7 @@
 [X] Boot Multiboot e kernel_main
 [X] Seriale COM1 
-[ ] Primitive di memoria base (memcpy, memset, memmove, memcmp, strlen, strcmp)
-[ ] GDT (Global Descriptor Table)
+[X] Primitive di memoria base (memcpy, memset, memmove, memcmp, strlen, strcmp)
+[X] GDT (Global Descriptor Table)
 [ ] IDT (Interrupt Descriptor Table) e gestione eccezioni CPU / panic
 [ ] PIC (rimappatura IRQ 32..47 + EOI)
 [ ] PIT (timer di sistema, tick e delay)
